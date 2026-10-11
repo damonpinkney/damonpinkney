@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper trading</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface-1: #fcfcfb; --text-primary: #0b0b0b; --text-secondary: #52514e;
+  --muted: #898781; --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+  --good: #006300; --bad: #d03b3b; --callout: #f0efec;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+    --muted: #898781; --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --good: #0ca30c; --bad: #e66767; --callout: #262624;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface-1: #1a1a19; --text-primary: #f0efec; --text-secondary: #c3c2b7;
+  --muted: #898781; --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+  --good: #0ca30c; --bad: #e66767; --callout: #262624;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.subtitle { color: var(--text-secondary); margin: 0 0 20px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; margin-bottom: 16px; }
+.callout { background: var(--callout); }
+.muted { color: var(--text-secondary); }
+.small { font-size: 13px; }
+code { font-size: 13px; background: var(--callout); padding: 1px 5px; border-radius: 4px; }
+ol { padding-left: 20px; margin: 8px 0 0; } li { margin-bottom: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 22px; font-weight: 600; }
+.tile.hero { grid-column: 1 / -1; }
+.tile.hero .value { font-size: 48px; line-height: 1.1; }
+.delta.up { color: var(--good); } .delta.down { color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 4px; font-size: 13px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; height: 2px; border-radius: 1px; }
+.chart { position: relative; width: 100%; outline: none; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart:focus-visible { box-shadow: 0 0 0 2px var(--series-1); border-radius: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  white-space: nowrap; display: none; z-index: 2; }
+.tip .date { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; }
+.tip .row i { width: 12px; height: 2px; border-radius: 1px; }
+.tip .row b { font-variant-numeric: tabular-nums; }
+.tip .row span { color: var(--text-secondary); }
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 13px; white-space: nowrap; }
+td:has(> .muted) { min-width: 170px; }
+td { white-space: nowrap; } td:has(> .muted) { white-space: normal; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Paper trading</h1>
+<p class="subtitle">Strategy: <strong>trend</strong>. Fake money, real prices. Nothing here is real money.</p>
+
+
+<div class="tiles">
+  <div class="tile hero"><div class="label">Account value</div><div class="value">$9,997.00</div>
+    <div class="delta down">▼ -0.03% since 2026-10-09</div></div>
+  <div class="tile"><div class="label">Cash</div><div class="value">$4,000</div></div>
+  <div class="tile"><div class="label">Invested</div><div class="value">$5,997</div></div>
+  <div class="tile"><div class="label">Trades made</div><div class="value">3</div></div>
+</div>
+<section class="card">
+  <h2>Account value</h2>
+  <p class="muted">One point per trading day. Hover or tap for the exact value.</p>
+  <div class="chart" id="chart" tabindex="0" aria-label="Paper account value over time"></div>
+</section>
+<section class="card"><h2>Watchlist</h2><div class="table-wrap"><table><thead><tr><th class="">Symbol</th><th class="">Status</th><th class="num">Price</th><th class="num">Gain</th><th class="num">Stop-loss</th></tr></thead><tbody><tr><td class=""><strong>SPY</strong><br><span class="muted">S&amp;P 500 (the 500 biggest US companies)</span></td><td class="">Own 2.57</td><td class="num">$778.57</td><td class="num">+0.0%</td><td class="num">$716.28</td></tr><tr><td class=""><strong>QQQ</strong><br><span class="muted">Nasdaq 100 (big tech)</span></td><td class="">Own 2.66</td><td class="num">$751.27</td><td class="num">+0.0%</td><td class="num">$691.17</td></tr><tr><td class=""><strong>IWM</strong><br><span class="muted">Russell 2000 (small US companies)</span></td><td class="">Own 7.17</td><td class="num">$278.94</td><td class="num">+0.0%</td><td class="num">$256.62</td></tr><tr><td class=""><strong>GLD</strong><br><span class="muted">Gold</span></td><td class="">Sitting out</td><td class="num">$384.58</td><td class="num">–</td><td class="num">–</td></tr><tr><td class=""><strong>TLT</strong><br><span class="muted">Long-term US government bonds</span></td><td class="">Sitting out</td><td class="num">$77.98</td><td class="num">–</td><td class="num">–</td></tr></tbody></table></div></section>
+<section class="card"><h2>Recent trades</h2><div class="table-wrap"><table><thead><tr><th class="">Date</th><th class="">Action</th><th class="">Symbol</th><th class="num">Price</th><th class="num">Why</th><th class="num">Profit</th></tr></thead><tbody><tr><td class="">2026-10-09</td><td class="">BUY</td><td class="">IWM</td><td class="num">$278.94</td><td class="num">strategy signal</td><td class="num">–</td></tr><tr><td class="">2026-10-09</td><td class="">BUY</td><td class="">QQQ</td><td class="num">$751.27</td><td class="num">strategy signal</td><td class="num">–</td></tr><tr><td class="">2026-10-09</td><td class="">BUY</td><td class="">SPY</td><td class="num">$778.57</td><td class="num">strategy signal</td><td class="num">–</td></tr></tbody></table></div></section>
+<footer>Generated Oct 11, 2026 04:56 AM. For learning only, not financial advice.</footer>
+</main>
+<script type="application/json" id="chart-data">{"dates": ["2026-10-09"], "series": [{"name": "Account value", "slot": 1, "values": [9997.0]}]}</script>
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const el = document.getElementById("chart");
+  const legend = document.getElementById("legend");
+  const NS = "http://www.w3.org/2000/svg";
+  const money = v => "$" + Math.round(v).toLocaleString();
+  const compact = v => Math.abs(v) >= 1000 ? "$" + (v / 1000).toLocaleString(undefined, {maximumFractionDigits: 1}) + "K" : "$" + Math.round(v);
+  const parse = d => new Date(d + "T12:00:00");
+
+  if (legend && data.series.length > 1) {
+    data.series.forEach(s => {
+      const item = document.createElement("span");
+      const key = document.createElement("i");
+      key.style.background = "var(--series-" + s.slot + ")";
+      item.append(key, document.createTextNode(s.name));
+      legend.append(item);
+    });
+  }
+
+  function niceTicks(lo, hi, count) {
+    const raw = (hi - lo || Math.abs(hi) || 1) / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= raw);
+    const ticks = [];
+    for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) ticks.push(+v.toFixed(6));
+    return ticks;
+  }
+
+  function el_(tag, attrs, parent) {
+    const node = document.createElementNS(NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.append(node);
+    return node;
+  }
+
+  function draw() {
+    el.textContent = "";
+    const n = data.dates.length;
+    if (n < 2) {
+      const msg = document.createElement("div");
+      msg.className = "empty";
+      msg.textContent = "Only one day so far. Run the bot again tomorrow to start the chart.";
+      el.append(msg);
+      return;
+    }
+    const W = Math.max(300, el.clientWidth), H = W < 520 ? 240 : 320;
+    const m = {top: 12, right: 12, bottom: 28, left: 52};
+    const all = data.series.flatMap(s => s.values);
+    const ticks = niceTicks(Math.min(...all), Math.max(...all), W < 520 ? 4 : 5);
+    const lo = ticks[0], hi = ticks[ticks.length - 1];
+    const x = i => m.left + (i / (n - 1)) * (W - m.left - m.right);
+    const y = v => m.top + (1 - (v - lo) / (hi - lo)) * (H - m.top - m.bottom);
+    const svg = el_("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, el);
+
+    ticks.forEach(t => {
+      el_("line", {x1: m.left, x2: W - m.right, y1: y(t), y2: y(t), stroke: t === lo ? "var(--axis)" : "var(--grid)", "stroke-width": 1}, svg);
+      const label = el_("text", {x: m.left - 8, y: y(t) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)"}, svg);
+      label.textContent = compact(t);
+    });
+
+    const first = parse(data.dates[0]), last = parse(data.dates[n - 1]);
+    const multiYear = (last - first) / 864e5 > 540;
+    const fmt = d => multiYear ? String(d.getFullYear()) : d.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+    const xCount = W < 520 ? 4 : 7;
+    let xTicks;
+    if (multiYear) {
+      // Label the first trading day of each year, skipping years if crowded.
+      const starts = data.dates.map((d, i) => i).filter(i => i > 0 && data.dates[i].slice(0, 4) !== data.dates[i - 1].slice(0, 4));
+      const every = Math.ceil(starts.length / xCount);
+      xTicks = starts.filter((_, k) => k % every === 0);
+    } else {
+      xTicks = [...new Set(Array.from({length: xCount}, (_, k) => Math.round(k * (n - 1) / (xCount - 1))))];
+    }
+    xTicks.forEach(i => {
+      const anchor = x(i) < m.left + 20 ? "start" : x(i) > W - m.right - 20 ? "end" : "middle";
+      const label = el_("text", {x: x(i), y: H - 8, "text-anchor": anchor, "font-size": 11, fill: "var(--muted)"}, svg);
+      label.textContent = fmt(parse(data.dates[i]));
+    });
+
+    data.series.forEach(s => {
+      const d = s.values.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("");
+      el_("path", {d, fill: "none", stroke: `var(--series-${s.slot})`, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
+    });
+
+    const cross = el_("line", {y1: m.top, y2: H - m.bottom, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden"}, svg);
+    const dots = data.series.map(s => el_("circle", {r: 4, fill: `var(--series-${s.slot})`, stroke: "var(--surface-1)", "stroke-width": 2, visibility: "hidden"}, svg));
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    el.append(tip);
+    let current = n - 1;
+
+    function show(i) {
+      current = Math.max(0, Math.min(n - 1, i));
+      const px = x(current);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      tip.textContent = "";
+      const date = document.createElement("div");
+      date.className = "date";
+      date.textContent = parse(data.dates[current]).toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"});
+      tip.append(date);
+      data.series
+        .map((s, k) => ({s, k, v: s.values[current]}))
+        .sort((a, b) => b.v - a.v)
+        .forEach(({s, k, v}) => {
+          dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", y(v)); dots[k].setAttribute("visibility", "visible");
+          const row = document.createElement("div");
+          row.className = "row";
+          const key = document.createElement("i");
+          key.style.background = `var(--series-${s.slot})`;
+          const val = document.createElement("b");
+          val.textContent = money(v);
+          const name = document.createElement("span");
+          name.textContent = s.name;
+          row.append(key, val, name);
+          tip.append(row);
+        });
+      tip.style.display = "block";
+      const scale = el.clientWidth / W;
+      const left = px * scale + 12;
+      tip.style.left = (left + tip.offsetWidth > el.clientWidth ? px * scale - tip.offsetWidth - 12 : left) + "px";
+      tip.style.top = "8px";
+    }
+    function hide() {
+      cross.setAttribute("visibility", "hidden");
+      dots.forEach(d => d.setAttribute("visibility", "hidden"));
+      tip.style.display = "none";
+    }
+    svg.addEventListener("pointermove", e => {
+      const rect = svg.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * (W / rect.width);
+      show(Math.round((px - m.left) / (W - m.left - m.right) * (n - 1)));
+    });
+    svg.addEventListener("pointerleave", hide);
+    el.onfocus = () => show(current);
+    el.onblur = hide;
+    el.onkeydown = e => {
+      const jump = Math.max(1, Math.round(n / 50));
+      if (e.key === "ArrowLeft") { show(current - jump); e.preventDefault(); }
+      if (e.key === "ArrowRight") { show(current + jump); e.preventDefault(); }
+    };
+  }
+
+  draw();
+  let timer;
+  window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 150); });
+})();
+</script>
+</body>
+</html>

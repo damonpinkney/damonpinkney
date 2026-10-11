@@ -1,0 +1,54 @@
+{
+  "cash": 4000.04812803259,
+  "positions": {
+    "SPY": {
+      "shares": 2.5675,
+      "entry_price": 778.5700073242188,
+      "entry_date": "2026-10-09"
+    },
+    "QQQ": {
+      "shares": 2.6608,
+      "entry_price": 751.27001953125,
+      "entry_date": "2026-10-09"
+    },
+    "IWM": {
+      "shares": 7.1664,
+      "entry_price": 278.94000244140625,
+      "entry_date": "2026-10-09"
+    }
+  },
+  "trades": [
+    {
+      "date": "2026-10-09",
+      "action": "BUY",
+      "symbol": "SPY",
+      "shares": 2.5675,
+      "price": 778.57,
+      "reason": "strategy signal"
+    },
+    {
+      "date": "2026-10-09",
+      "action": "BUY",
+      "symbol": "QQQ",
+      "shares": 2.6608,
+      "price": 751.27,
+      "reason": "strategy signal"
+    },
+    {
+      "date": "2026-10-09",
+      "action": "BUY",
+      "symbol": "IWM",
+      "shares": 7.1664,
+      "price": 278.94,
+      "reason": "strategy signal"
+    }
+  ],
+  "history": [
+    [
+      "2026-10-09",
+      9997.0
+    ]
+  ],
+  "peak_value": 10000,
+  "waiting_for_reset": []
+}
