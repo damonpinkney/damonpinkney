@@ -3,3 +3,7 @@
 /tsconfig.json
 *.mcpb
 .gitignore
+/windows/
+/.env.example
+/.env
+/.env.*

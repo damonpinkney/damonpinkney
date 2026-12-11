@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "icloud-mail",
   "display_name": "iCloud Mail",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read, search, send, reply to and organize iCloud Mail over IMAP/SMTP.",
   "long_description": "Connects Claude to your iCloud Mail account using an Apple app-specific password. Tools: list mailboxes, list and search messages, read a message, send email, reply (with threading), mark read/flagged, move, archive, trash, and create mailboxes. Your password stays on your computer and is only sent to Apple's mail servers.",
   "author": { "name": "Damon Pinkney" },
