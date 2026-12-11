@@ -1,0 +1,79 @@
+{
+  "manifest_version": "0.3",
+  "name": "icloud-mail",
+  "display_name": "iCloud Mail",
+  "version": "0.1.0",
+  "description": "Read, search, send, reply to and organize iCloud Mail over IMAP/SMTP.",
+  "long_description": "Connects Claude to your iCloud Mail account using an Apple app-specific password. Tools: list mailboxes, list and search messages, read a message, send email, reply (with threading), mark read/flagged, move, archive, trash, and create mailboxes. Your password stays on your computer and is only sent to Apple's mail servers.",
+  "author": { "name": "Damon Pinkney" },
+  "license": "MIT",
+  "keywords": ["icloud", "email", "imap", "smtp", "mail"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "ICLOUD_EMAIL": "${user_config.icloud_email}",
+        "ICLOUD_APP_PASSWORD": "${user_config.app_password}",
+        "ICLOUD_FROM": "${user_config.from_address}",
+        "ICLOUD_FROM_NAME": "${user_config.from_name}",
+        "ICLOUD_SAVE_SENT": "${user_config.save_sent}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "list_mailboxes", "description": "List mailboxes with message and unread counts" },
+    { "name": "list_messages", "description": "List recent messages in a mailbox" },
+    { "name": "search_messages", "description": "Search by sender, recipient, subject, body, date, read and flag state" },
+    { "name": "read_message", "description": "Read a message's headers and body" },
+    { "name": "send_email", "description": "Send a new email" },
+    { "name": "reply_to_message", "description": "Reply or reply-all, threaded with the original" },
+    { "name": "mark_messages", "description": "Mark read/unread and flagged/unflagged" },
+    { "name": "move_messages", "description": "Move messages to another mailbox" },
+    { "name": "archive_messages", "description": "Move messages to Archive" },
+    { "name": "trash_messages", "description": "Move messages to Deleted Messages" },
+    { "name": "create_mailbox", "description": "Create a mailbox" }
+  ],
+  "user_config": {
+    "icloud_email": {
+      "type": "string",
+      "title": "iCloud email address",
+      "description": "Your Apple Account email or @icloud.com address, used to sign in.",
+      "required": true
+    },
+    "app_password": {
+      "type": "string",
+      "title": "App-specific password",
+      "description": "Create one at account.apple.com → Sign-In and Security → App-Specific Passwords. Not your Apple Account password.",
+      "sensitive": true,
+      "required": true
+    },
+    "from_address": {
+      "type": "string",
+      "title": "Send from (optional)",
+      "description": "An iCloud alias or custom-domain address to send from. Leave blank to use the sign-in address.",
+      "required": false,
+      "default": ""
+    },
+    "from_name": {
+      "type": "string",
+      "title": "Display name (optional)",
+      "description": "Name shown to recipients, e.g. your full name.",
+      "required": false,
+      "default": ""
+    },
+    "save_sent": {
+      "type": "boolean",
+      "title": "Save copies to Sent Messages",
+      "description": "Turn off if sent mail shows up twice in Sent Messages.",
+      "required": false,
+      "default": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}
